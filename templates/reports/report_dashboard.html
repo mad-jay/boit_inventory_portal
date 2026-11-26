@@ -1,0 +1,286 @@
+
+{% extends "base.html" %}
+
+{% block title %}Reports & Analytics | BOIT Inventory{% endblock %}
+
+{% block page_title %}Reports & Analytics{% endblock %}
+
+{% block page_subtitle %}
+    Inventory reports as of {{ today|date:"d M Y" }}
+{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+        <h6 class="fw-bold mb-1">Business Overview</h6>
+        <p class="text-muted mb-0">
+            Monitor inventory, employee equipment and warranty information.
+        </p>
+    </div>
+
+    <a href="{% url 'export_reports' %}" class="btn btn-success">
+        <i class="bi bi-file-earmark-excel"></i>
+        Download Excel Report
+    </a>
+
+</div>
+
+<!-- ASSET SUMMARY -->
+<h6 class="fw-bold mb-3">Asset Inventory</h6>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon bg-primary-subtle text-primary">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div class="stat-number">{{ total_assets }}</div>
+            <div class="stat-label">Total Assets</div>
+        </div>
+    </div>
+
+    {% for status, count in status_summary.items %}
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card">
+                <div class="stat-icon bg-info-subtle text-info">
+                    <i class="bi bi-clipboard-data"></i>
+                </div>
+                <div class="stat-number">{{ count }}</div>
+                <div class="stat-label">{{ status|title }}</div>
+            </div>
+        </div>
+    {% endfor %}
+
+</div>
+
+<!-- CATEGORY SUMMARY -->
+<div class="content-card mb-4">
+
+    <h6 class="fw-bold mb-3">Assets by Category</h6>
+
+    <div class="table-responsive">
+        <table class="table table-hover">
+
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Total Assets</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in category_summary %}
+                    <tr>
+                        <td>{{ item.category.category_name }}</td>
+                        <td>{{ item.asset_count }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="2" class="text-center text-muted py-4">
+                            No categories found.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+<!-- EMPLOYEE EQUIPMENT -->
+<h6 class="fw-bold mb-3">Employee Equipment Report</h6>
+
+<div class="content-card mb-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Currently Assigned Equipment</h6>
+
+        <span class="badge bg-primary">
+            {{ active_assignment_count }} Assignments
+        </span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover">
+
+            <thead>
+                <tr>
+                    <th>Employee ID</th>
+                    <th>Employee Name</th>
+                    <th>Department</th>
+                    <th>Asset Tag</th>
+                    <th>Asset</th>
+                    <th>Assigned Date</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for row in employee_rows %}
+                    {% for assignment in row.assignments %}
+                        <tr>
+                            <td>{{ row.employee.employee_id }}</td>
+                            <td>{{ row.employee.employee_name }}</td>
+                            <td>{{ row.employee.department|default:"-" }}</td>
+                            <td>{{ assignment.asset.asset_tag }}</td>
+                            <td>
+                                {{ assignment.asset.brand }}
+                                {{ assignment.asset.model }}
+                            </td>
+                            <td>{{ assignment.assigned_date|date:"d M Y" }}</td>
+                        </tr>
+                    {% endfor %}
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            No employees found.
+                        </td>
+                    </tr>
+                {% endfor %}
+
+                {% if active_assignment_count == 0 %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            No currently assigned equipment.
+                        </td>
+                    </tr>
+                {% endif %}
+
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+<!-- WARRANTY SUMMARY -->
+<h6 class="fw-bold mb-3">Warranty Report</h6>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-lg-4 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon bg-success-subtle text-success">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <div class="stat-number">{{ active_warranty_count }}</div>
+            <div class="stat-label">Active Warranties</div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon bg-warning-subtle text-warning">
+                <i class="bi bi-clock-history"></i>
+            </div>
+            <div class="stat-number text-warning">
+                {{ expiring_warranty_count }}
+            </div>
+            <div class="stat-label">Expiring Within 30 Days</div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon bg-danger-subtle text-danger">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div class="stat-number text-danger">
+                {{ expired_warranty_count }}
+            </div>
+            <div class="stat-label">Expired Warranties</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- EXPIRING WARRANTIES -->
+<div class="content-card mb-4">
+
+    <h6 class="fw-bold mb-3">
+        <i class="bi bi-clock-history text-warning me-1"></i>
+        Warranties Expiring Within 30 Days
+    </h6>
+
+    <div class="table-responsive">
+        <table class="table table-hover">
+
+            <thead>
+                <tr>
+                    <th>Asset Tag</th>
+                    <th>Asset</th>
+                    <th>Warranty End Date</th>
+                    <th>Provider</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for asset in expiring_warranties %}
+                    <tr>
+                        <td class="fw-semibold">{{ asset.asset_tag }}</td>
+                        <td>{{ asset.brand }} {{ asset.model }}</td>
+                        <td>{{ asset.warranty_end_date|date:"d M Y" }}</td>
+                        <td>{{ asset.warranty_provider|default:"-" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">
+                            No warranties expiring within 30 days.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+<!-- EXPIRED WARRANTIES -->
+<div class="content-card">
+
+    <h6 class="fw-bold mb-3">
+        <i class="bi bi-exclamation-triangle text-danger me-1"></i>
+        Expired Warranties
+    </h6>
+
+    <div class="table-responsive">
+        <table class="table table-hover">
+
+            <thead>
+                <tr>
+                    <th>Asset Tag</th>
+                    <th>Asset</th>
+                    <th>Warranty End Date</th>
+                    <th>Provider</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for asset in expired_warranties %}
+                    <tr>
+                        <td class="fw-semibold">{{ asset.asset_tag }}</td>
+                        <td>{{ asset.brand }} {{ asset.model }}</td>
+                        <td>{{ asset.warranty_end_date|date:"d M Y" }}</td>
+                        <td>{{ asset.warranty_provider|default:"-" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">
+                            No expired warranties.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}

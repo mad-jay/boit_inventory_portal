@@ -1,0 +1,230 @@
+
+{% extends "base.html" %}
+
+{% block title %}Assignments | BOIT Inventory{% endblock %}
+
+{% block page_title %}Equipment Assignments{% endblock %}
+
+{% block page_subtitle %}
+    Manage assigned and returned company equipment
+{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+        <h6 class="fw-bold mb-1">Assignment Records</h6>
+        <p class="text-muted mb-0">
+            Track equipment assigned to employees and returned equipment.
+        </p>
+    </div>
+
+    {% if user.is_superuser or user.role == 'ADMIN' or user.role == 'IT_STAFF' %}
+        <a href="{% url 'assignment_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i>
+            Assign Equipment
+        </a>
+    {% endif %}
+
+</div>
+
+<!-- MESSAGES -->
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags }}{% endif %} alert-dismissible fade show">
+            {{ message }}
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- SEARCH AND FILTER -->
+<div class="content-card mb-4">
+
+    <form method="GET" class="row g-3">
+
+        <div class="col-lg-6">
+            <input
+                type="text"
+                name="search"
+                class="form-control"
+                placeholder="Search asset tag, employee ID or name"
+                value="{{ search }}"
+            >
+        </div>
+
+        <div class="col-lg-3">
+            <select name="status" class="form-select">
+
+                <option value="">All Assignments</option>
+
+                <option value="active"
+                    {% if selected_status == 'active' %}selected{% endif %}>
+                    Currently Assigned
+                </option>
+
+                <option value="returned"
+                    {% if selected_status == 'returned' %}selected{% endif %}>
+                    Returned
+                </option>
+
+            </select>
+        </div>
+
+        <div class="col-lg-3 d-flex gap-2">
+
+            <button type="submit" class="btn btn-primary flex-fill">
+                <i class="bi bi-search"></i>
+                Search
+            </button>
+
+            <a href="{% url 'assignment_list' %}"
+               class="btn btn-outline-secondary">
+                Reset
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+<!-- ASSIGNMENT TABLE -->
+<div class="content-card">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Equipment Assignment History</h6>
+        <span class="text-muted small">
+            {{ page_obj.paginator.count }} records
+        </span>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table table-hover">
+
+            <thead>
+                <tr>
+                    <th>Asset Tag</th>
+                    <th>Employee</th>
+                    <th>Assigned Date</th>
+                    <th>Returned Date</th>
+                    <th>Assigned By</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for assignment in page_obj %}
+
+                    <tr>
+
+                        <td>
+                            <a href="{% url 'asset_detail' assignment.asset.pk %}"
+                               class="text-decoration-none fw-semibold">
+                                {{ assignment.asset.asset_tag }}
+                            </a>
+                        </td>
+
+                        <td>
+                            <a href="{% url 'employee_detail' assignment.employee.pk %}"
+                               class="text-decoration-none">
+                                {{ assignment.employee.employee_name }}
+                            </a>
+                        </td>
+
+                        <td>
+                            {{ assignment.assigned_date|date:"d M Y" }}
+                        </td>
+
+                        <td>
+                            {{ assignment.returned_date|date:"d M Y"|default:"-" }}
+                        </td>
+
+                        <td>
+                            {{ assignment.assigned_by }}
+                        </td>
+
+                        <td>
+                            {% if assignment.is_active %}
+                                <span class="badge bg-success">Assigned</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Returned</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if assignment.is_active and user.is_superuser or assignment.is_active and user.role == 'ADMIN' or assignment.is_active and user.role == 'IT_STAFF' %}
+                                <a href="{% url 'assignment_return' assignment.pk %}"
+                                   class="btn btn-sm btn-warning">
+                                    <i class="bi bi-box-arrow-in-left"></i>
+                                    Return
+                                </a>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-5">
+                            <i class="bi bi-inbox fs-2"></i>
+                            <p class="mt-2 mb-0">No assignments found.</p>
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <!-- PAGINATION -->
+    <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-3">
+
+        <small class="text-muted">
+            Page {{ page_obj.number }}
+            of {{ page_obj.paginator.num_pages }}
+        </small>
+
+        <nav>
+            <ul class="pagination pagination-sm mb-0">
+
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?search={{ search|urlencode }}&status={{ selected_status }}&page={{ page_obj.previous_page_number }}">
+                            Previous
+                        </a>
+                    </li>
+                {% endif %}
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?search={{ search|urlencode }}&status={{ selected_status }}&page={{ page_obj.next_page_number }}">
+                            Next
+                        </a>
+                    </li>
+                {% endif %}
+
+            </ul>
+        </nav>
+
+    </div>
+
+</div>
+
+{% endblock %}
