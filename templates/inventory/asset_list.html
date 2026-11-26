@@ -123,6 +123,14 @@
 
     <!-- INVENTORY TABLE -->
 <div class="content-card">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Asset Records</h6>
+        <span class="text-muted small">
+            {{ page_obj.paginator.count }} records
+        </span>
+    </div>
+
     <div class="table-responsive">
 
         <table class="table table-hover">

@@ -1,136 +1,158 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Employee Profile</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
+{% extends "base.html" %}
 
-<div class="container mt-5">
+{% block title %}{{ employee.employee_name }} - Employee Profile{% endblock %}
 
+{% block page_title %}Employee Profile{% endblock %}
+{% block page_subtitle %}Employee information and equipment history{% endblock %}
+
+{% block content %}
+
+<!-- Messages -->
+{% if messages %}
     {% for message in messages %}
-        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags }}{% endif %}">
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
             {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     {% endfor %}
+{% endif %}
+
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">{{ employee.employee_name }}</h4>
+        <p class="text-muted mb-0">
+            {{ employee.employee_id }} · {{ employee.department|default:"No department" }}
+        </p>
+    </div>
+
+    <a href="{% url 'employee_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back to Employees
+    </a>
+</div>
+
+<!-- Employee Information -->
+<div class="content-card mb-4">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h6 class="fw-bold mb-0">
+            <i class="bi bi-person-badge me-2 text-primary"></i>
+            Employee Information
+        </h6>
+
+        {% if employee.is_active %}
+            <span class="badge bg-success">Active Employee</span>
+        {% else %}
+            <span class="badge bg-secondary">Inactive Employee</span>
+        {% endif %}
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-md-6">
+            <small class="text-muted">Employee ID</small>
+            <div class="fw-semibold">{{ employee.employee_id }}</div>
+        </div>
+
+        <div class="col-md-6">
+            <small class="text-muted">Employee Name</small>
+            <div class="fw-semibold">{{ employee.employee_name }}</div>
+        </div>
+
+        <div class="col-md-6">
+            <small class="text-muted">Department</small>
+            <div>{{ employee.department|default:"-" }}</div>
+        </div>
+
+        <div class="col-md-6">
+            <small class="text-muted">Email</small>
+            <div>{{ employee.email|default:"-" }}</div>
+        </div>
+
+        <div class="col-md-6">
+            <small class="text-muted">Phone</small>
+            <div>{{ employee.phone|default:"-" }}</div>
+        </div>
+
+        <div class="col-md-6">
+            <small class="text-muted">Account Status</small>
+            <div>
+                {% if employee.is_active %}
+                    <span class="badge bg-success">Active</span>
+                {% else %}
+                    <span class="badge bg-secondary">Inactive</span>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+    {% if user.is_superuser or user.role == 'ADMIN' or user.role == 'IT_STAFF' %}
+        <hr class="my-4">
+
+        <div class="d-flex gap-2 flex-wrap">
+
+            <a href="{% url 'employee_update' employee.pk %}" class="btn btn-primary">
+                <i class="bi bi-pencil me-1"></i> Edit Employee
+            </a>
+
+            <form method="POST"
+                  action="{% url 'employee_toggle_active' employee.pk %}"
+                  onsubmit="return confirm('Are you sure you want to change this employee status?');">
+
+                {% csrf_token %}
+
+                {% if employee.is_active %}
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-person-dash me-1"></i>
+                        Deactivate Employee
+                    </button>
+                {% else %}
+                    <button type="submit" class="btn btn-outline-success">
+                        <i class="bi bi-person-check me-1"></i>
+                        Activate Employee
+                    </button>
+                {% endif %}
+
+            </form>
+
+        </div>
+    {% endif %}
+
+</div>
+
+<!-- Currently Assigned Equipment -->
+<div class="content-card mb-4">
 
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2>Employee Profile</h2>
-            <p class="text-muted mb-0">Employee information and equipment history</p>
-        </div>
-
-        <a href="{% url 'employee_list' %}" class="btn btn-secondary">
-            Back to Employees
-        </a>
-    </div>
-
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-dark text-white">
-            Employee Information
-        </div>
-
-        <div class="card-body">
-
-            <div class="row">
-
-                <div class="col-md-6 mb-3">
-                    <strong>Employee ID</strong>
-                    <p>{{ employee.employee_id }}</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Employee Name</strong>
-                    <p>{{ employee.employee_name }}</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Department</strong>
-                    <p>{{ employee.department|default:"-" }}</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Email</strong>
-                    <p>{{ employee.email|default:"-" }}</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Phone</strong>
-                    <p>{{ employee.phone|default:"-" }}</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Status</strong>
-                    <p>
-                        {% if employee.is_active %}
-                            <span class="badge bg-success">Active</span>
-                        {% else %}
-                            <span class="badge bg-secondary">Inactive</span>
-                        {% endif %}
-                    </p>
-                </div>
-
-            </div>
-
-            {% if user.is_superuser or user.role == 'ADMIN' or user.role == 'IT_STAFF' %}
-
-                <a href="{% url 'employee_update' employee.pk %}"
-                   class="btn btn-primary">
-                    Edit Employee
-                </a>
-
-                <form method="POST"
-                      action="{% url 'employee_toggle_active' employee.pk %}"
-                      class="d-inline"
-                      onsubmit="return confirm('Are you sure you want to change this employee status?');">
-
-                    {% csrf_token %}
-
-                    {% if employee.is_active %}
-                        <button type="submit" class="btn btn-danger">
-                            Deactivate Employee
-                        </button>
-                    {% else %}
-                        <button type="submit" class="btn btn-success">
-                            Activate Employee
-                        </button>
-                    {% endif %}
-
-                </form>
-
-            {% endif %}
-
-        </div>
-    </div>
-
-    <div class="card shadow-sm mb-4">
-
-        <div class="card-header bg-primary text-white">
+        <h6 class="fw-bold mb-0">
+            <i class="bi bi-laptop me-2 text-primary"></i>
             Currently Assigned Equipment
-        </div>
+        </h6>
 
-        <div class="table-responsive">
+        <span class="badge bg-primary">
+            {{ active_assignments|length }} Assigned
+        </span>
+    </div>
 
-            <table class="table table-hover mb-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
 
-                <thead>
-                    <tr>
-                        <th>Asset Tag</th>
-                        <th>Brand / Model</th>
-                        <th>Category</th>
-                        <th>Assigned Date</th>
-                    </tr>
-                </thead>
+            <thead>
+                <tr>
+                    <th>Asset Tag</th>
+                    <th>Brand / Model</th>
+                    <th>Category</th>
+                    <th>Assigned Date</th>
+                </tr>
+            </thead>
 
-                <tbody>
-
-                    {% for assignment in active_assignments %}
-
+            <tbody>
+                {% for assignment in active_assignments %}
                     <tr>
                         <td>
-                            <a href="{% url 'asset_detail' assignment.asset.pk %}">
+                            <a href="{% url 'asset_detail' assignment.asset.pk %}" class="fw-semibold text-decoration-none">
                                 {{ assignment.asset.asset_tag }}
                             </a>
                         </td>
@@ -140,65 +162,59 @@
                             {{ assignment.asset.model }}
                         </td>
 
-                        <td>
-                            {{ assignment.asset.category.category_name }}
-                        </td>
+                        <td>{{ assignment.asset.category.category_name }}</td>
 
-                        <td>{{ assignment.assigned_date }}</td>
+                        <td>{{ assignment.assigned_date|date:"d M Y" }}</td>
                     </tr>
-
-                    {% empty %}
-
+                {% empty %}
                     <tr>
-                        <td colspan="4" class="text-center py-3">
+                        <td colspan="4" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                             No equipment currently assigned.
                         </td>
                     </tr>
+                {% endfor %}
+            </tbody>
 
-                    {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
+        </table>
     </div>
 
-    <div class="card shadow-sm">
+</div>
 
-        <div class="card-header bg-dark text-white">
-            Equipment Assignment History
-        </div>
+<!-- Equipment Assignment History -->
+<div class="content-card">
 
-        <div class="table-responsive">
+    <h6 class="fw-bold mb-4">
+        <i class="bi bi-clock-history me-2 text-primary"></i>
+        Equipment Assignment History
+    </h6>
 
-            <table class="table table-hover mb-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
 
-                <thead>
-                    <tr>
-                        <th>Asset Tag</th>
-                        <th>Assigned Date</th>
-                        <th>Returned Date</th>
-                        <th>Assigned By</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
+            <thead>
+                <tr>
+                    <th>Asset Tag</th>
+                    <th>Assigned Date</th>
+                    <th>Returned Date</th>
+                    <th>Assigned By</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
 
-                <tbody>
-
-                    {% for assignment in assignments %}
-
+            <tbody>
+                {% for assignment in assignments %}
                     <tr>
                         <td>
-                            <a href="{% url 'asset_detail' assignment.asset.pk %}">
+                            <a href="{% url 'asset_detail' assignment.asset.pk %}" class="fw-semibold text-decoration-none">
                                 {{ assignment.asset.asset_tag }}
                             </a>
                         </td>
 
-                        <td>{{ assignment.assigned_date }}</td>
+                        <td>{{ assignment.assigned_date|date:"d M Y" }}</td>
 
                         <td>
-                            {{ assignment.returned_date|default:"-" }}
+                            {{ assignment.returned_date|date:"d M Y"|default:"-" }}
                         </td>
 
                         <td>{{ assignment.assigned_by }}</td>
@@ -211,25 +227,19 @@
                             {% endif %}
                         </td>
                     </tr>
-
-                    {% empty %}
-
+                {% empty %}
                     <tr>
-                        <td colspan="5" class="text-center py-3">
+                        <td colspan="5" class="text-center text-muted py-4">
+                            <i class="bi bi-clock-history fs-3 d-block mb-2"></i>
                             No assignment history available.
                         </td>
                     </tr>
+                {% endfor %}
+            </tbody>
 
-                    {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
+        </table>
     </div>
 
 </div>
 
-</body>
-</html>
+{% endblock %}

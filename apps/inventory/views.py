@@ -6,10 +6,11 @@ from django.db.models import Q
 from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.utils import timezone
 
 from .models import Asset, Category
-from .models import Asset
-from .forms import AssetForm
+from .forms import AssetForm, AssetStatusForm
 from apps.accounts.decorators import role_required
 
 
@@ -169,6 +170,111 @@ def asset_update(request, pk):
             'page_title': 'Edit Equipment',
             'asset': asset,
         }
+    )
+
+
+# --------------------------------
+# CHANGE ASSET STATUS
+# --------------------------------
+
+@login_required
+@role_required('ADMIN', 'IT_STAFF')
+@require_POST
+def asset_change_status(request, pk):
+
+    form = AssetStatusForm(request.POST)
+
+    if not form.is_valid():
+        asset = get_object_or_404(
+            Asset.objects.select_related('category'),
+            pk=pk
+        )
+
+        return render(
+            request,
+            'inventory/asset_detail.html',
+            {
+                'asset': asset,
+                'status_form': form,
+            }
+        )
+
+    with transaction.atomic():
+
+        asset = get_object_or_404(
+            Asset.objects.select_for_update(),
+            pk=pk
+        )
+
+        new_status = form.cleaned_data['status']
+        reason = form.cleaned_data['reason'].strip()
+
+        # Do not manually change assigned assets.
+        has_active_assignment = asset.assignments.filter(
+            returned_date__isnull=True
+        ).exists()
+
+        if asset.status == 'ASSIGNED' or has_active_assignment:
+
+            messages.error(
+                request,
+                'Please return this equipment before changing its status.'
+            )
+
+        elif asset.status == 'RETIRED':
+
+            messages.error(
+                request,
+                'Retired equipment cannot have its status changed.'
+            )
+
+        elif asset.status == new_status:
+
+            messages.warning(
+                request,
+                'The equipment already has this status.'
+            )
+
+        else:
+
+            old_status = asset.get_status_display()
+            new_status_label = dict(
+                Asset.STATUS_CHOICES
+            ).get(new_status, new_status)
+
+            timestamp = timezone.localtime().strftime(
+                '%Y-%m-%d %H:%M'
+            )
+
+            audit_entry = (
+                f'[{timestamp}] Status changed from '
+                f'{old_status} to {new_status_label}. '
+                f'Reason: {reason}'
+            )
+
+            asset.status = new_status
+
+            if asset.remarks:
+                asset.remarks += '\n\n' + audit_entry
+            else:
+                asset.remarks = audit_entry
+
+            asset.save(
+                update_fields=[
+                    'status',
+                    'remarks',
+                    'updated_at',
+                ]
+            )
+
+            messages.success(
+                request,
+                f'{asset.asset_tag} status updated to {new_status_label}.'
+            )
+
+    return redirect(
+        'asset_detail',
+        pk=pk
     )
 
 

@@ -34,4 +34,10 @@ urlpatterns = [
         name='asset_retire'
     ),
 
+    path(
+        '<int:pk>/change-status/',
+        views.asset_change_status,
+        name='asset_change_status'
+    ),
+
 ]

@@ -126,3 +126,30 @@ class AssetForm(forms.ModelForm):
                 )
 
         return cleaned_data
+
+
+class AssetStatusForm(forms.Form):
+
+    STATUS_CHOICES = [
+        ('AVAILABLE', 'Available'),
+        ('MAINTENANCE', 'Maintenance'),
+        ('LOST', 'Lost'),
+    ]
+
+    status = forms.ChoiceField(
+        choices=STATUS_CHOICES,
+        widget=forms.Select(attrs={
+            'class': 'form-select',
+        })
+    )
+
+    reason = forms.CharField(
+        max_length=500,
+        widget=forms.Textarea(attrs={
+            'class': 'form-control',
+            'rows': 3,
+            'placeholder': 'Explain why this asset status is changing...',
+        }),
+        help_text='A reason is required for audit purposes.'
+    )
+
