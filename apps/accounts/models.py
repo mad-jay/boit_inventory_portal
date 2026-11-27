@@ -16,5 +16,13 @@ class User(AbstractUser):
         default='VIEWER'
     )
 
+    def save(self, *args, **kwargs):
+
+        # Allow BOIT Admin users to access Django Administration.
+        if self.role == 'ADMIN':
+            self.is_staff = True
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.username
