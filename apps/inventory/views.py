@@ -1,13 +1,20 @@
 
+import base64
+import io
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.conf import settings
 from django.db.models import Q
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils import timezone
+
+import qrcode
 
 from .models import Asset, Category
 from .forms import AssetForm, AssetStatusForm
@@ -108,6 +115,51 @@ def asset_create(request):
 # ASSET DETAILS
 # --------------------------------
 
+
+def _asset_qr_context(request, asset):
+    """
+    Generate a QR code linking to the production asset detail page.
+    """
+
+    asset_path = reverse('asset_detail', args=[asset.pk])
+
+    # Use configured URL when available.
+    # Otherwise, use the current request URL (useful for development).
+    base_url = settings.SITE_BASE_URL
+
+    if base_url:
+        asset_url = f"{base_url}{asset_path}"
+    else:
+        asset_url = request.build_absolute_uri(asset_path)
+
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=10,
+        border=4,
+    )
+
+    qr.add_data(asset_url)
+    qr.make(fit=True)
+
+    qr_img = qr.make_image(
+        fill_color="#172033",
+        back_color="white"
+    )
+
+    buffer = io.BytesIO()
+    qr_img.save(buffer, format="PNG")
+
+    qr_code_data = base64.b64encode(
+        buffer.getvalue()
+    ).decode("utf-8")
+
+    return {
+        'qr_code_data': qr_code_data,
+        'asset_url': asset_url,
+    }
+
+
 @login_required
 def asset_detail(request, pk):
 
@@ -116,12 +168,15 @@ def asset_detail(request, pk):
         pk=pk
     )
 
+    context = {
+        'asset': asset,
+    }
+    context.update(_asset_qr_context(request, asset))
+
     return render(
         request,
         'inventory/asset_detail.html',
-        {
-            'asset': asset,
-        }
+        context
     )
 
 
@@ -190,13 +245,16 @@ def asset_change_status(request, pk):
             pk=pk
         )
 
+        context = {
+            'asset': asset,
+            'status_form': form,
+        }
+        context.update(_asset_qr_context(request, asset))
+
         return render(
             request,
             'inventory/asset_detail.html',
-            {
-                'asset': asset,
-                'status_form': form,
-            }
+            context
         )
 
     with transaction.atomic():

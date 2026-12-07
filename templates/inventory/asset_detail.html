@@ -123,6 +123,44 @@
 
 </div>
 
+<!-- Asset QR Code -->
+<div class="content-card mb-4">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+        <h6 class="fw-bold mb-0">
+            <i class="bi bi-qr-code me-2 text-primary"></i>
+            Asset QR Code
+        </h6>
+        <div class="d-flex gap-2">
+            <button type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    id="copyAssetQrUrl"
+                    data-url="{{ asset_url|escapejs }}">
+                <i class="bi bi-clipboard me-1"></i> Copy Link
+            </button>
+            <a href="data:image/png;base64,{{ qr_code_data }}"
+               download="asset-{{ asset.asset_tag }}-qr-code.png"
+               class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-download me-1"></i> Download QR
+            </a>
+        </div>
+    </div>
+
+    <p class="text-muted small mb-3">
+        Print and attach this QR code to the asset. Scanning it opens the asset
+        details page.
+    </p>
+
+    <div class="text-center">
+        <img src="data:image/png;base64,{{ qr_code_data }}"
+             alt="QR Code for {{ asset.asset_tag }}"
+             class="img-fluid border rounded"
+             style="max-width: 280px; height: auto;">
+        <div class="mt-2 text-muted small fw-semibold">{{ asset.asset_tag }}</div>
+    </div>
+
+</div>
+
 <!-- Change Asset Status -->
 {% if request.user.role == 'ADMIN' or request.user.role == 'IT_STAFF' or request.user.is_superuser %}
 <div class="content-card mb-4">
@@ -252,4 +290,66 @@
     </p>
 </div>
 
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var copyBtn = document.getElementById('copyAssetQrUrl');
+        if (!copyBtn) {
+            return;
+        }
+
+        var url = copyBtn.getAttribute('data-url');
+
+        copyBtn.addEventListener('click', function () {
+            var originalHtml = copyBtn.innerHTML;
+            var originalClasses = copyBtn.className;
+
+            function setCopiedState() {
+                copyBtn.innerHTML = '<i class="bi bi-check me-1"></i> Copied!';
+                copyBtn.className = 'btn btn-primary btn-sm';
+                setTimeout(function () {
+                    copyBtn.innerHTML = originalHtml;
+                    copyBtn.className = originalClasses;
+                }, 2000);
+            }
+
+            function setFailedState() {
+                copyBtn.innerHTML = '<i class="bi bi-x me-1"></i> Failed';
+                copyBtn.className = 'btn btn-outline-danger btn-sm';
+                setTimeout(function () {
+                    copyBtn.innerHTML = originalHtml;
+                    copyBtn.className = originalClasses;
+                }, 2000);
+            }
+
+            // Modern Clipboard API (HTTPS / localhost only)
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(url).then(setCopiedState, setFailedState);
+                return;
+            }
+
+            // Fallback for HTTP / older browsers: hidden textarea + execCommand
+            try {
+                var textarea = document.createElement('textarea');
+                textarea.value = url;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'absolute';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                var success = document.execCommand('copy');
+                document.body.removeChild(textarea);
+                if (success) {
+                    setCopiedState();
+                } else {
+                    setFailedState();
+                }
+            } catch (err) {
+                setFailedState();
+            }
+        });
+    })();
+</script>
 {% endblock %}
