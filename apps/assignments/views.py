@@ -120,6 +120,10 @@ def assignment_create(request):
 
     else:
         form = AssignmentForm()
+        # Pre-select the asset if passed via query string (?asset=<pk>)
+        asset_id = request.GET.get('asset')
+        if asset_id:
+            form.fields['asset'].initial = asset_id
 
     return render(
         request,

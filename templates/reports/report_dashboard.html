@@ -21,10 +21,16 @@
         </p>
     </div>
 
-    <a href="{% url 'export_reports' %}" class="btn btn-success">
-        <i class="bi bi-file-earmark-excel"></i>
-        Download Excel Report
-    </a>
+    <div class="btn-group" role="group" aria-label="Export report">
+        <a href="{% url 'export_reports' %}" class="btn btn-success">
+            <i class="bi bi-file-earmark-excel"></i>
+            Download Excel
+        </a>
+        <a href="{% url 'export_reports_pdf' %}" class="btn btn-danger">
+            <i class="bi bi-file-earmark-pdf"></i>
+            Download PDF
+        </a>
+    </div>
 
 </div>
 
