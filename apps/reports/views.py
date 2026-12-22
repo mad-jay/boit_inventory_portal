@@ -15,6 +15,8 @@ from apps.inventory.models import Asset, Category
 from apps.employees.models import Employee
 from apps.assignments.models import Assignment
 
+from collections import Counter
+
 
 def get_report_data():
     today = timezone.localdate()
@@ -99,12 +101,25 @@ def report_dashboard(request):
         ],
         'status_summary': data['status_summary'],
         'employee_rows': data['employee_rows'],
+        'department_summary': [
+            {
+                'department': dept,
+                'asset_count': count
+            }
+            for dept, count in sorted(
+                Counter(
+                    a.employee.department or 'Unassigned'
+                    for a in data['active_assignments']
+                ).items()
+            )
+        ],
         'active_assignment_count': data['active_assignments'].count(),
         'active_warranty_count': data['active_warranties'].count(),
         'expiring_warranty_count': data['expiring_warranties'].count(),
         'expired_warranty_count': data['expired_warranties'].count(),
         'expiring_warranties': data['expiring_warranties'],
         'expired_warranties': data['expired_warranties'],
+        'active_warranties': data['active_warranties'],
     }
 
     return render(
@@ -468,6 +483,15 @@ def generate_pdf_report(data, today):
     pg = table(pg, ['Category', 'Total Assets'], cat_rows,
                [CONTENT_W * 0.7, CONTENT_W * 0.3])
 
+    pg = section(pg, 'Assets by Department')
+    dept_counts = {}
+    for a in data['active_assignments']:
+        dept = a.employee.department or 'Unassigned'
+        dept_counts[dept] = dept_counts.get(dept, 0) + 1
+    dept_rows = [[dept, str(count)] for dept, count in sorted(dept_counts.items())]
+    pg = table(pg, ['Department', 'Total Assets'], dept_rows,
+               [CONTENT_W * 0.7, CONTENT_W * 0.3])
+
     pg = section(pg, 'Employee Equipment Report')
     text(pg, f'Currently Assigned Equipment: {data["active_assignments"].count()}',
          MARGIN, pg['y'], size=9, bold=True)
@@ -498,6 +522,13 @@ def generate_pdf_report(data, today):
     text(pg, f'Expired Warranties: {data["expired_warranties"].count()}', MARGIN, pg['y'], size=9, bold=True)
     pg['y'] -= LH * 1.5
 
+    pg = section(pg, 'Active Warranties')
+    exp_rows = [[a.asset_tag, f'{a.brand} {a.model}',
+                    (a.warranty_end_date.strftime('%d %b %Y') if a.warranty_end_date else '-'),
+                    a.warranty_provider or '-'] for a in data['active_warranties']]
+    pg = table(pg, ['Asset Tag', 'Asset', 'Warranty End Date', 'Provider'],
+                exp_rows, [CONTENT_W * 0.15, CONTENT_W * 0.35, CONTENT_W * 0.25, CONTENT_W * 0.25])
+    
     pg = section(pg, 'Warranties Expiring Within 30 Days')
     exp_rows = [[a.asset_tag, f'{a.brand} {a.model}',
                  (a.warranty_end_date.strftime('%d %b %Y') if a.warranty_end_date else '-'),

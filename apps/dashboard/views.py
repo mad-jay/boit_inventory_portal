@@ -55,6 +55,14 @@ def dashboard_view(request):
         warranty_end_date__lte=warranty_limit
     ).count()
 
+    expiring_warranty_assets = active_warranty_assets.filter(
+        warranty_end_date__lte=warranty_limit
+    ).select_related(
+        'category'
+    ).order_by(
+        'warranty_end_date', 'asset_tag'
+    )
+
     expired_warranty = Asset.objects.filter(
         warranty_end_date__lt=today
     ).exclude(
@@ -82,6 +90,20 @@ def dashboard_view(request):
     )[:5]
 
     # -----------------------------
+    # RECENT ASSETS
+    # -----------------------------
+
+    recent_assets = Asset.objects.select_related(
+        # 'asset_tag',
+        # 'asset_name',
+        'category',
+        # 'status',
+        # 'updated_at'
+    ).order_by(
+        '-updated_at'
+    )[:5]
+
+    # -----------------------------
     # CONTEXT
     # -----------------------------
 
@@ -94,10 +116,12 @@ def dashboard_view(request):
         'lost_assets': lost_assets,
 
         'expiring_warranty': expiring_warranty,
+        'expiring_warranty_assets': expiring_warranty_assets,
         'expired_warranty': expired_warranty,
 
         'category_summary': category_summary,
         'recent_assignments': recent_assignments,
+        'recent_assets': recent_assets,
 
         'today': today,
     }

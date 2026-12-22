@@ -95,6 +95,21 @@ class Asset(models.Model):
 
     updated_at = models.DateTimeField(auto_now=True)
 
+    @property
+    def warranty_duration(self):
+        """Human-readable warranty duration from start to end date."""
+        if self.warranty_start_date and self.warranty_end_date:
+            days = (self.warranty_end_date - self.warranty_start_date).days
+            if days >= 365:
+                years = days // 365
+                return f"{years} year{'s' if years > 1 else ''}"
+            elif days >= 30:
+                months = days // 30
+                return f"{months} month{'s' if months > 1 else ''}"
+            else:
+                return f"{days} day{'s' if days > 1 else ''}"
+        return None
+
     def __str__(self):
         return f"{self.asset_tag} - {self.brand} {self.model}"
 

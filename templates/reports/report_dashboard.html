@@ -98,6 +98,41 @@
 
 </div>
 
+<!-- ASSET BY DEPARTMENT -->
+<div class="content-card mb-4">
+
+    <h6 class="fw-bold mb-3">Assets by Department</h6>
+
+    <div class="table-responsive">
+        <table class="table table-hover">
+
+            <thead>
+                <tr>
+                    <th>Department</th>
+                    <th>Total Assets</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in department_summary %}
+                    <tr>
+                        <td>{{ item.department }}</td>
+                        <td>{{ item.asset_count }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="2" class="text-center text-muted py-4">
+                            No departments found.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
 <!-- EMPLOYEE EQUIPMENT -->
 <h6 class="fw-bold mb-3">Employee Equipment Report</h6>
 
@@ -205,6 +240,47 @@
 
 </div>
 
+<!-- ACTIVE WARRANTIES -->
+<div class="content-card mb-4"">
+
+    <h6 class="fw-bold mb-3">
+        <i class="bi bi-shield-check text-success me-1"></i>
+        Active Warranties
+    </h6>
+
+    <div class="table-responsive">
+        <table class="table table-hover">
+
+            <thead>
+                <tr>
+                    <th>Asset Tag</th>
+                    <th>Asset</th>
+                    <th>Warranty End Date</th>
+                    <th>Provider</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for asset in active_warranties %}
+                    <tr>
+                        <td class="fw-semibold">{{ asset.asset_tag }}</td>
+                        <td>{{ asset.brand }} {{ asset.model }}</td>
+                        <td>{{ asset.warranty_end_date|date:"d M Y" }}</td>
+                        <td>{{ asset.warranty_provider|default:"-" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">
+                            No expired warranties.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+</div>
+
 <!-- EXPIRING WARRANTIES -->
 <div class="content-card mb-4">
 
@@ -244,7 +320,6 @@
 
         </table>
     </div>
-
 </div>
 
 <!-- EXPIRED WARRANTIES -->
@@ -286,7 +361,6 @@
 
         </table>
     </div>
-
 </div>
 
 {% endblock %}

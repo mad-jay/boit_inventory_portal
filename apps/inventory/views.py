@@ -168,8 +168,13 @@ def asset_detail(request, pk):
         pk=pk
     )
 
+    active_assignment = asset.assignments.filter(
+        returned_date__isnull=True
+    ).first()
+
     context = {
         'asset': asset,
+        'active_assignment': active_assignment,
     }
     context.update(_asset_qr_context(request, asset))
 
