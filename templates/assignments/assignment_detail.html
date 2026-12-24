@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Assignment {{ assignment.pk }} | BOIT Inventory{% endblock %}
+{% block page_title %}Assignment Details{% endblock %}
+{% block page_subtitle %}Assignment record and return verification{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <a href="{% url 'assignment_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back to Assignments
+    </a>
+    {% if assignment.is_active and user.is_superuser or assignment.is_active and user.role == 'ADMIN' or assignment.is_active and user.role == 'IT_STAFF' %}
+        <a href="{% url 'assignment_return' assignment.pk %}" class="btn btn-warning">
+            <i class="bi bi-box-arrow-in-left me-1"></i> Record Return
+        </a>
+    {% endif %}
+</div>
+
+<div class="content-card mb-4">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h5 class="fw-bold mb-1">{{ assignment.asset.asset_tag }}</h5>
+            <div class="text-muted">{{ assignment.asset.brand }} {{ assignment.asset.model }}</div>
+        </div>
+        {% if assignment.is_active %}
+            <span class="badge bg-success">Currently assigned</span>
+        {% else %}
+            <span class="badge bg-secondary">Returned</span>
+        {% endif %}
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6"><small class="text-muted">Employee</small><div><a href="{% url 'employee_detail' assignment.employee.pk %}">{{ assignment.employee.employee_name }} ({{ assignment.employee.employee_id }})</a></div></div>
+        <div class="col-md-6"><small class="text-muted">Asset category</small><div>{{ assignment.asset.category.category_name }}</div></div>
+        <div class="col-md-6"><small class="text-muted">Assigned date</small><div>{{ assignment.assigned_date|date:"d M Y" }}</div></div>
+        <div class="col-md-6"><small class="text-muted">Returned date</small><div>{{ assignment.returned_date|date:"d M Y"|default:"-" }}</div></div>
+        <div class="col-md-6"><small class="text-muted">Assigned by</small><div>{{ assignment.assigned_by }}</div></div>
+        <div class="col-md-6"><small class="text-muted">Asset record</small><div><a href="{% url 'asset_detail' assignment.asset.pk %}">View {{ assignment.asset.asset_tag }}</a></div></div>
+        <div class="col-12"><small class="text-muted">Assignment remarks</small><div>{{ assignment.remarks|default:"-"|linebreaksbr }}</div></div>
+    </div>
+</div>
+
+<div class="content-card mb-4">
+    <h6 class="fw-bold mb-3">Accessories</h6>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>Accessory</th><th>Return status</th></tr></thead>
+            <tbody>
+                {% for accessory in assignment.accessories.all %}
+                    <tr><td>{{ accessory.name }}</td><td>{% if accessory.returned %}<span class="badge bg-success">Received</span>{% elif assignment.is_active %}<span class="badge bg-warning text-dark">Still assigned</span>{% else %}<span class="badge bg-danger">Not received</span>{% endif %}</td></tr>
+                {% empty %}
+                    <tr><td colspan="2" class="text-muted text-center py-3">No accessories recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if not assignment.is_active %}
+<div class="content-card">
+    <h6 class="fw-bold mb-3">Return Verification</h6>
+    <div class="row g-4">
+        <div class="col-md-6">
+            <small class="text-muted">
+                Asset condition
+            </small>
+            <div>
+                {{ assignment.get_return_condition_display|default:"-" }}
+            </div>
+        </div>
+        
+        <div class="col-12">
+            <small class="text-muted">
+                Condition notes
+            </small>
+            <div>
+                {{ assignment.return_condition_notes|default:"-"|linebreaksbr }}
+            </div>
+        </div>
+
+        <div class="col-12">
+            <small class="text-muted">Supporting document</small>
+
+            <div>
+                {% if assignment.supporting_document %}
+                    <a href="{% url 'assignment_supporting_document' assignment.pk %}"
+                    target="_blank"
+                    rel="noopener"
+                    class="text-decoration-none">
+
+                        <i class="bi bi-file-earmark-image me-1"></i>
+                        View document
+
+                        <i class="bi bi-box-arrow-up-right ms-1"></i>
+                    </a>
+                {% else %}
+                    <span class="text-muted">No supporting document uploaded.</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

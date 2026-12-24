@@ -22,10 +22,10 @@
     </div>
 
     <div class="btn-group" role="group" aria-label="Export report">
-        <a href="{% url 'export_reports' %}" class="btn btn-success">
+        <!-- <a href="{% url 'export_reports' %}" class="btn btn-success">
             <i class="bi bi-file-earmark-excel"></i>
             Download Excel
-        </a>
+        </a> -->
         <a href="{% url 'export_reports_pdf' %}" class="btn btn-danger">
             <i class="bi bi-file-earmark-pdf"></i>
             Download PDF
@@ -271,7 +271,7 @@
                 {% empty %}
                     <tr>
                         <td colspan="4" class="text-center text-muted py-4">
-                            No expired warranties.
+                            No active warranties.
                         </td>
                     </tr>
                 {% endfor %}

@@ -212,6 +212,48 @@
     </div>
 </div>
 <div class="content-card mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Outstanding Asset Returns</h6>
+        <span class="badge bg-warning-subtle text-warning-emphasis">{{ outstanding_asset_returns|length }} outstanding</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Asset ID</th>
+                    <th>Equipment</th>
+                    <th>Employee</th>
+                    <th>Assigned Date</th>
+                    <th>Deactivation Date</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for assignment in outstanding_asset_returns %}
+                    <tr>
+                        <td><a href="{% url 'asset_detail' assignment.asset.pk %}">{{ assignment.asset.asset_tag }}</a></td>
+                        <td>{{ assignment.asset.asset_name|default:assignment.asset.brand }} {{ assignment.asset.model }}</td>
+                        <td>{{ assignment.employee.employee_name }}</td>
+                        <td>{{ assignment.assigned_date|date:"d M Y" }}</td>
+                        <td>
+                            {% if assignment.employee.deactivation_date and assignment.employee.is_active %}
+                                <span class="badge bg-warning-subtle text-warning-emphasis">{{ assignment.employee.deactivation_date|date:"d M Y" }}</span>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td class="text-end"><a href="{% url 'assignment_return' assignment.pk %}" class="btn btn-sm btn-outline-primary">Record return</a></td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No outstanding asset returns.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="content-card mt-4">
     <h6 class="fw-bold mb-4">Recent Assets Records</h6>
 
     <div class="table-responsive">

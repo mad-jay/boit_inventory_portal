@@ -148,7 +148,11 @@
 
                         <td>
                             {% if employee.is_active %}
-                                <span class="badge bg-success">Active</span>
+                                {% if employee.deactivation_date %}
+                                    <span class="badge bg-warning text-dark">Notice · {{ employee.deactivation_date|date:"d M Y" }}</span>
+                                {% else %}
+                                    <span class="badge bg-success">Active</span>
+                                {% endif %}
                             {% else %}
                                 <span class="badge bg-secondary">Inactive</span>
                             {% endif %}

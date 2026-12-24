@@ -161,6 +161,10 @@
                         </td>
 
                         <td>
+                            <a href="{% url 'assignment_detail' assignment.pk %}"
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Details
+                            </a>
                             {% if assignment.is_active and user.is_superuser or assignment.is_active and user.role == 'ADMIN' or assignment.is_active and user.role == 'IT_STAFF' %}
                                 <a href="{% url 'assignment_return' assignment.pk %}"
                                    class="btn btn-sm btn-warning">
@@ -168,7 +172,7 @@
                                     Return
                                 </a>
                             {% else %}
-                                <span class="text-muted">-</span>
+                                <span class="text-muted"></span>
                             {% endif %}
                         </td>
 

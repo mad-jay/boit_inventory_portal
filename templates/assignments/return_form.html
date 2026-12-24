@@ -77,6 +77,17 @@
             </div>
         </div>
 
+        <div class="col-12">
+            <small class="text-muted">Accessories issued</small>
+            <div class="fw-semibold">
+                {% for accessory in assignment.accessories.all %}
+                    {{ accessory.name }}{% if not forloop.last %}, {% endif %}
+                {% empty %}
+                    No accessories recorded.
+                {% endfor %}
+            </div>
+        </div>
+
         <div class="col-md-6">
             <small class="text-muted">Remarks</small>
             <div>{{ assignment.remarks }}</div>
@@ -91,7 +102,7 @@
         Confirm Equipment Return
     </h6>
 
-    <form method="POST">
+    <form method="POST" enctype="multipart/form-data">
         {% csrf_token %}
 
         {% if form.non_field_errors %}
@@ -123,10 +134,46 @@
 
         </div>
 
+        <div class="mb-4">
+            <label class="form-label fw-semibold">Accessories returned</label>
+            {% if form.returned_accessories.field.queryset %}
+                <div class="border rounded p-3">
+                    {% for checkbox in form.returned_accessories %}
+                        <div class="form-check">
+                            {{ checkbox.tag }}
+                            <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+                        </div>
+                    {% endfor %}
+                </div>
+                <small class="text-muted">Tick each accessory received back.</small>
+            {% else %}
+                <div class="text-muted">No accessories were recorded for this assignment.</div>
+            {% endif %}
+            {% for error in form.returned_accessories.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-3">
+            <label for="{{ form.return_condition.id_for_label }}" class="form-label fw-semibold">Asset condition <span class="text-danger">*</span></label>
+            {{ form.return_condition }}
+            {% for error in form.return_condition.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-4">
+            <label for="{{ form.return_condition_notes.id_for_label }}" class="form-label fw-semibold">Condition notes</label>
+            {{ form.return_condition_notes }}
+            {% for error in form.return_condition_notes.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-4">
+            <label for="{{ form.supporting_document.id_for_label }}" class="form-label fw-semibold">Supporting document <span class="text-muted fw-normal">(optional)</span></label>
+            {{ form.supporting_document }}
+            {% if form.supporting_document.help_text %}<small class="text-muted d-block mt-1">{{ form.supporting_document.help_text }}</small>{% endif %}
+            {% for error in form.supporting_document.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+        </div>
+
         <div class="alert alert-info mb-4">
             <i class="bi bi-info-circle me-2"></i>
-            After confirming the return, the equipment status will automatically change to
-            <strong>Available</strong>.
+            Equipment in good condition becomes <strong>Available</strong>. Damaged or non-working equipment is marked for <strong>Maintenance</strong>.
         </div>
 
         <div class="d-flex justify-content-end gap-2 flex-wrap">
