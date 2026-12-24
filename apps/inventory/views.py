@@ -16,8 +16,8 @@ from django.utils import timezone
 
 import qrcode
 
-from .models import Asset, Category
-from .forms import AssetForm, AssetStatusForm
+from .models import Asset, Category, WarrantyClaim, ServiceRecord
+from .forms import AssetForm, AssetStatusForm, WarrantyClaimForm, ServiceRecordForm
 from apps.accounts.decorators import role_required
 
 
@@ -175,15 +175,50 @@ def asset_detail(request, pk):
     context = {
         'asset': asset,
         'active_assignment': active_assignment,
+        'warranty_claims': asset.warranty_claims.all(),
+        'service_records': asset.service_records.all(),
     }
     context.update(_asset_qr_context(request, asset))
 
-    return render(
-        request,
-        'inventory/asset_detail.html',
-        context
-    )
+    return render(request, 'inventory/asset_detail.html', context)
 
+
+@login_required
+@role_required('ADMIN', 'IT_STAFF')
+def warranty_claim_form(request, asset_pk, claim_pk=None):
+    asset = get_object_or_404(Asset, pk=asset_pk)
+    claim = get_object_or_404(WarrantyClaim, pk=claim_pk, asset=asset) if claim_pk else None
+    form = WarrantyClaimForm(request.POST or None, instance=claim)
+    if request.method == 'POST' and form.is_valid():
+        record = form.save(commit=False)
+        record.asset = asset
+        record.save()
+        messages.success(request, 'Warranty claim saved.')
+        return redirect('asset_detail', pk=asset.pk)
+    return render(request, 'inventory/history_form.html', {
+        'asset': asset, 'form': form,
+        'page_title': 'Edit Warranty Claim' if claim else 'Add Warranty Claim',
+        'cancel_url': reverse('asset_detail', args=[asset.pk]),
+    })
+
+
+@login_required
+@role_required('ADMIN', 'IT_STAFF')
+def service_record_form(request, asset_pk, record_pk=None):
+    asset = get_object_or_404(Asset, pk=asset_pk)
+    record = get_object_or_404(ServiceRecord, pk=record_pk, asset=asset) if record_pk else None
+    form = ServiceRecordForm(request.POST or None, instance=record)
+    if request.method == 'POST' and form.is_valid():
+        saved_record = form.save(commit=False)
+        saved_record.asset = asset
+        saved_record.save()
+        messages.success(request, 'Service record saved.')
+        return redirect('asset_detail', pk=asset.pk)
+    return render(request, 'inventory/history_form.html', {
+        'asset': asset, 'form': form,
+        'page_title': 'Edit Service Record' if record else 'Add Service Record',
+        'cancel_url': reverse('asset_detail', args=[asset.pk]),
+    })
 
 # --------------------------------
 # EDIT ASSET

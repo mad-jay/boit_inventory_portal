@@ -115,3 +115,54 @@ class Asset(models.Model):
 
     class Meta:
         ordering = ['asset_tag']
+
+
+class WarrantyClaim(models.Model):
+
+    STATUS_CHOICES = [
+        ('SUBMITTED', 'Submitted'),
+        ('IN_PROGRESS', 'In Progress'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+        ('CLOSED', 'Closed'),
+    ]
+
+    asset = models.ForeignKey(
+        Asset,
+        on_delete=models.CASCADE,
+        related_name='warranty_claims'
+    )
+    claim_date = models.DateField()
+    claim_number = models.CharField(max_length=100, blank=True)
+    provider = models.CharField(max_length=150, blank=True)
+    description = models.TextField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='SUBMITTED')
+    resolution = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-claim_date', '-id']
+
+    def __str__(self):
+        return f"Warranty claim for {self.asset.asset_tag} ({self.claim_date})"
+
+
+class ServiceRecord(models.Model):
+
+    asset = models.ForeignKey(
+        Asset,
+        on_delete=models.CASCADE,
+        related_name='service_records'
+    )
+    service_date = models.DateField()
+    provider = models.CharField(max_length=150, blank=True)
+    description = models.TextField()
+    cost = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-service_date', '-id']
+
+    def __str__(self):
+        return f"Service for {self.asset.asset_tag} ({self.service_date})"

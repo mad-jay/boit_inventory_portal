@@ -89,6 +89,15 @@ def dashboard_view(request):
         '-created_at'
     )[:5]
 
+    outstanding_asset_returns = Assignment.objects.filter(
+        returned_date__isnull=True
+    ).select_related(
+        'asset',
+        'employee'
+    ).order_by(
+        'assigned_date', 'asset__asset_tag'
+    )
+
     # -----------------------------
     # RECENT ASSETS
     # -----------------------------
@@ -121,6 +130,7 @@ def dashboard_view(request):
 
         'category_summary': category_summary,
         'recent_assignments': recent_assignments,
+        'outstanding_asset_returns': outstanding_asset_returns,
         'recent_assets': recent_assets,
 
         'today': today,

@@ -7,12 +7,17 @@ from django.db.models import Q
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import Assignment
+from .models import Assignment, AssignmentAccessory
 from .forms import AssignmentForm, ReturnAssignmentForm
 
 from apps.inventory.models import Asset
 from apps.employees.models import Employee
 from apps.accounts.decorators import role_required
+
+import mimetypes
+import os
+
+from django.http import FileResponse, Http404
 
 
 @login_required
@@ -105,6 +110,15 @@ def assignment_create(request):
                     assignment.assigned_by = request.user
                     assignment.save()
 
+                    accessory_names = form.cleaned_data['accessories'].splitlines()
+                    for name in dict.fromkeys(
+                        item.strip() for item in accessory_names if item.strip()
+                    ):
+                        AssignmentAccessory.objects.create(
+                            assignment=assignment,
+                            name=name
+                        )
+
                     asset.status = 'ASSIGNED'
                     asset.save(update_fields=['status', 'updated_at'])
 
@@ -155,6 +169,7 @@ def assignment_return(request, pk):
 
         form = ReturnAssignmentForm(
             request.POST,
+            request.FILES,
             assignment=assignment
         )
 
@@ -179,9 +194,28 @@ def assignment_return(request, pk):
                     locked_assignment.returned_date = form.cleaned_data[
                         'returned_date'
                     ]
-                    locked_assignment.save(update_fields=['returned_date'])
+                    locked_assignment.return_condition = form.cleaned_data['return_condition']
+                    locked_assignment.return_condition_notes = form.cleaned_data['return_condition_notes']
+                    locked_assignment.supporting_document = form.cleaned_data['supporting_document']
+                    locked_assignment.save(update_fields=[
+                        'returned_date', 'return_condition', 'return_condition_notes',
+                        'supporting_document'
+                    ])
 
-                    asset.status = 'AVAILABLE'
+                    returned_accessory_ids = list(
+                        form.cleaned_data['returned_accessories'].values_list(
+                            'pk', flat=True
+                        )
+                    )
+                    if returned_accessory_ids:
+                        locked_assignment.accessories.filter(
+                            pk__in=returned_accessory_ids
+                        ).update(returned=True)
+
+                    asset.status = (
+                        'AVAILABLE' if locked_assignment.return_condition == 'GOOD'
+                        else 'MAINTENANCE'
+                    )
                     asset.save(update_fields=['status', 'updated_at'])
 
                 messages.success(
@@ -189,7 +223,7 @@ def assignment_return(request, pk):
                     'Equipment returned successfully.'
                 )
 
-                return redirect('assignment_list')
+                return redirect('assignment_detail', pk=locked_assignment.pk)
 
             except ValueError as error:
                 messages.error(request, str(error))
@@ -205,3 +239,66 @@ def assignment_return(request, pk):
             'assignment': assignment,
         }
     )
+
+
+@login_required
+def assignment_detail(request, pk):
+    assignment = get_object_or_404(
+        Assignment.objects.select_related(
+            'asset', 'asset__category', 'employee', 'assigned_by'
+        ).prefetch_related('accessories'),
+        pk=pk
+    )
+    return render(
+        request,
+        'assignments/assignment_detail.html',
+        {'assignment': assignment}
+    )
+
+@login_required
+def assignment_supporting_document(request, pk):
+
+    assignment = get_object_or_404(
+        Assignment,
+        pk=pk
+    )
+
+    if not assignment.supporting_document:
+        raise Http404("Supporting document not found.")
+
+    try:
+        file_handle = assignment.supporting_document.open('rb')
+    except (FileNotFoundError, OSError):
+        raise Http404("Supporting document file does not exist.")
+
+    content_type, _ = mimetypes.guess_type(
+        assignment.supporting_document.name
+    )
+
+    # Allow images and PDF to open in the browser.
+    allowed_types = [
+        'image/jpeg',
+        'image/png',
+        'image/gif',
+        'image/webp',
+        'application/pdf',
+    ]
+
+    if content_type not in allowed_types:
+        content_type = 'application/octet-stream'
+        as_attachment = True
+    else:
+        as_attachment = False
+
+    response = FileResponse(
+        file_handle,
+        content_type=content_type,
+        as_attachment=as_attachment,
+        filename=os.path.basename(
+            assignment.supporting_document.name
+        )
+    )
+
+    response['X-Content-Type-Options'] = 'nosniff'
+
+    return response

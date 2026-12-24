@@ -1,6 +1,6 @@
 
 from django import forms
-from .models import Asset
+from .models import Asset, WarrantyClaim, ServiceRecord
 from django.utils import timezone
 
 
@@ -152,4 +152,32 @@ class AssetStatusForm(forms.Form):
         }),
         help_text='A reason is required for audit purposes.'
     )
+
+
+class WarrantyClaimForm(forms.ModelForm):
+    class Meta:
+        model = WarrantyClaim
+        fields = ['claim_date', 'claim_number', 'provider', 'description', 'status', 'resolution']
+        widgets = {
+            'claim_date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'claim_number': forms.TextInput(attrs={'class': 'form-control'}),
+            'provider': forms.TextInput(attrs={'class': 'form-control'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'status': forms.Select(attrs={'class': 'form-select'}),
+            'resolution': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }
+
+
+class ServiceRecordForm(forms.ModelForm):
+    class Meta:
+        model = ServiceRecord
+        fields = ['service_date', 'provider', 'description', 'cost', 'notes']
+        widgets = {
+            'service_date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'provider': forms.TextInput(attrs={'class': 'form-control'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'cost': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }
+
 

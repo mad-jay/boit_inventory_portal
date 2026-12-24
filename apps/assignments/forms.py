@@ -1,12 +1,19 @@
 from django import forms
 from django.utils import timezone
 
-from .models import Assignment
+from .models import Assignment, AssignmentAccessory
 from apps.inventory.models import Asset
 from apps.employees.models import Employee
 
 
 class AssignmentForm(forms.ModelForm):
+    accessories = forms.CharField(
+        required=False,
+        label='Accessories issued',
+        help_text='Enter one accessory per line, such as charger, mouse, or laptop bag.',
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3,
+                                    'placeholder': 'Charger\nMouse\nLaptop bag'})
+    )
 
     class Meta:
         model = Assignment
@@ -72,6 +79,13 @@ class AssignmentForm(forms.ModelForm):
 
 class ReturnAssignmentForm(forms.Form):
 
+    supporting_document = forms.FileField(
+        required=False,
+        label='Supporting document',
+        help_text='Optional. Upload a signed form, receipt, or condition report.',
+        widget=forms.ClearableFileInput(attrs={'class': 'form-control'})
+    )
+
     returned_date = forms.DateField(
         initial=timezone.localdate,
         widget=forms.DateInput(attrs={
@@ -80,9 +94,32 @@ class ReturnAssignmentForm(forms.Form):
         })
     )
 
+    returned_accessories = forms.ModelMultipleChoiceField(
+        queryset=AssignmentAccessory.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label='Accessories returned'
+    )
+
+    return_condition = forms.ChoiceField(
+        choices=[('', 'Select condition'), ('GOOD', 'Good condition'),
+                 ('DAMAGED', 'Damaged'), ('NOT_WORKING', 'Not working')],
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        label='Asset condition'
+    )
+
+    return_condition_notes = forms.CharField(
+        required=False,
+        label='Condition notes',
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3,
+                                    'placeholder': 'Describe any damage or issues'})
+    )
+
     def __init__(self, *args, assignment=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.assignment = assignment
+        if assignment is not None:
+            self.fields['returned_accessories'].queryset = assignment.accessories.all()
 
     def clean_returned_date(self):
         returned_date = self.cleaned_data['returned_date']

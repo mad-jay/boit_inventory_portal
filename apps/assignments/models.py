@@ -29,6 +29,24 @@ class Assignment(models.Model):
         blank=True
     )
 
+    return_condition = models.CharField(
+        max_length=20,
+        choices=[
+            ('GOOD', 'Good condition'),
+            ('DAMAGED', 'Damaged'),
+            ('NOT_WORKING', 'Not working'),
+        ],
+        blank=True
+    )
+
+    return_condition_notes = models.TextField(blank=True)
+
+    supporting_document = models.FileField(
+        upload_to='assignment_returns/',
+        blank=True,
+        null=True
+    )
+
     remarks = models.TextField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -42,3 +60,19 @@ class Assignment(models.Model):
 
     class Meta:
         ordering = ['-assigned_date']
+
+
+class AssignmentAccessory(models.Model):
+    assignment = models.ForeignKey(
+        Assignment,
+        on_delete=models.CASCADE,
+        related_name='accessories'
+    )
+    name = models.CharField(max_length=150)
+    returned = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return self.name

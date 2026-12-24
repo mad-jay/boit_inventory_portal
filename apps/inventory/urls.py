@@ -40,4 +40,9 @@ urlpatterns = [
         name='asset_change_status'
     ),
 
+    path('<int:asset_pk>/warranty-claims/add/', views.warranty_claim_form, name='warranty_claim_add'),
+    path('<int:asset_pk>/warranty-claims/<int:claim_pk>/edit/', views.warranty_claim_form, name='warranty_claim_edit'),
+    path('<int:asset_pk>/service-records/add/', views.service_record_form, name='service_record_add'),
+    path('<int:asset_pk>/service-records/<int:record_pk>/edit/', views.service_record_form, name='service_record_edit'),
+
 ]

@@ -4,12 +4,20 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.views.decorators.http import require_POST
+from django.utils import timezone
+from django import forms
 
 from .models import Employee
 from .forms import EmployeeForm
 
 from apps.accounts.decorators import role_required
 from apps.assignments.models import Assignment
+
+
+class DeactivationDateForm(forms.Form):
+    deactivation_date = forms.DateField(
+        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'})
+    )
 
 
 @login_required
@@ -103,6 +111,7 @@ def employee_detail(request, pk):
         'employee': employee,
         'assignments': assignments,
         'active_assignments': active_assignments,
+        'today': timezone.localdate(),
     }
 
     return render(
@@ -156,31 +165,25 @@ def employee_toggle_active(request, pk):
     employee = get_object_or_404(Employee, pk=pk)
 
     if employee.is_active:
-
-        has_active_assignments = Assignment.objects.filter(
-            employee=employee,
-            returned_date__isnull=True
-        ).exists()
-
-        if has_active_assignments:
-            messages.error(
-                request,
-                'Cannot deactivate this employee. '
-                'Please return all assigned equipment first.'
-            )
-
+        form = DeactivationDateForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, 'Choose a valid deactivation date.')
+        elif form.cleaned_data['deactivation_date'] < timezone.localdate():
+            messages.error(request, 'Deactivation date cannot be in the past.')
         else:
-            employee.is_active = False
-            employee.save(update_fields=['is_active'])
-
+            employee.deactivation_date = form.cleaned_data['deactivation_date']
+            employee.is_active = employee.deactivation_date > timezone.localdate()
+            employee.save(update_fields=['deactivation_date', 'is_active'])
             messages.success(
                 request,
-                'Employee deactivated successfully.'
+                f'Deactivation scheduled for {employee.deactivation_date:%d %b %Y}.'
+                if employee.is_active else 'Employee deactivated today.'
             )
 
     else:
         employee.is_active = True
-        employee.save(update_fields=['is_active'])
+        employee.deactivation_date = None
+        employee.save(update_fields=['is_active', 'deactivation_date'])
 
         messages.success(
             request,

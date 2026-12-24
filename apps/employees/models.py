@@ -37,6 +37,12 @@ class Employee(models.Model):
 
     is_active = models.BooleanField(default=True)
 
+    deactivation_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text='Employee remains active through this date.'
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
