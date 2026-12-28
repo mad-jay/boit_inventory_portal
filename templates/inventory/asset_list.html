@@ -98,6 +98,11 @@
                     Retired
                 </option>
 
+                <option value="DISPOSED"
+                    {% if selected_status == 'DISPOSED' %}selected{% endif %}>
+                    Disposed
+                </option>
+
                 <option value="LOST"
                     {% if selected_status == 'LOST' %}selected{% endif %}>
                     Lost
@@ -186,6 +191,9 @@
 
                             {% elif asset.status == 'RETIRED' %}
                                 <span class="badge bg-secondary">Retired</span>
+
+                            {% elif asset.status == 'DISPOSED' %}
+                                <span class="badge bg-dark">Disposed</span>
 
                             {% else %}
                                 <span class="badge bg-danger">Lost</span>

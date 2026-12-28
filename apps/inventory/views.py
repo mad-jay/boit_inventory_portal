@@ -319,11 +319,11 @@ def asset_change_status(request, pk):
                 'Please return this equipment before changing its status.'
             )
 
-        elif asset.status == 'RETIRED':
+        elif asset.status in ('RETIRED', 'DISPOSED'):
 
             messages.error(
                 request,
-                'Retired equipment cannot have its status changed.'
+                'Retired or disposed equipment cannot have its status changed.'
             )
 
         elif asset.status == new_status:
@@ -415,3 +415,22 @@ def asset_retire(request, pk):
         'asset_detail',
         pk=asset.pk
     )
+
+
+@login_required
+@role_required('ADMIN')
+@require_POST
+def asset_dispose(request, pk):
+    asset = get_object_or_404(Asset, pk=pk)
+
+    if asset.status != 'RETIRED':
+        messages.error(request, 'Only retired equipment can be disposed.')
+    else:
+        timestamp = timezone.localtime().strftime('%Y-%m-%d %H:%M')
+        audit_entry = f'[{timestamp}] Status changed from Retired to Disposed.'
+        asset.status = 'DISPOSED'
+        asset.remarks = f'{asset.remarks}\n\n{audit_entry}' if asset.remarks else audit_entry
+        asset.save(update_fields=['status', 'remarks', 'updated_at'])
+        messages.success(request, f'{asset.asset_tag} disposed successfully.')
+
+    return redirect('asset_detail', pk=asset.pk)

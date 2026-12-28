@@ -103,6 +103,8 @@
                     <span class="badge bg-warning text-dark">Maintenance</span>
                 {% elif asset.status == 'RETIRED' %}
                     <span class="badge bg-secondary">Retired</span>
+                {% elif asset.status == 'DISPOSED' %}
+                    <span class="badge bg-dark">Disposed</span>
                 {% elif asset.status == 'LOST' %}
                     <span class="badge bg-danger">Lost</span>
                 {% endif %}
@@ -121,7 +123,16 @@
 
 
             {% if request.user.role == 'ADMIN' or request.user.is_superuser %}
-                {% if asset.status != 'ASSIGNED' and asset.status != 'RETIRED' %}
+                {% if asset.status == 'RETIRED' %}
+                    <form method="POST" action="{% url 'asset_dispose' asset.pk %}"
+                          onsubmit="return confirm('Are you sure you want to dispose of this equipment?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-dark">
+                            <i class="bi bi-trash me-1"></i> Dispose Asset
+                        </button>
+                    </form>
+                {% endif %}
+                {% if asset.status != 'ASSIGNED' and asset.status != 'RETIRED' and asset.status != 'DISPOSED' %}
                     <form method="POST"
                             action="{% url 'asset_retire' asset.pk %}"
                             onsubmit="return confirm('Are you sure you want to retire this equipment?');">
@@ -146,9 +157,9 @@
             Change Equipment Status
         </h6>
 
-        {% if asset.status == 'RETIRED' %}
+        {% if asset.status == 'RETIRED' or asset.status == 'DISPOSED' %}
             <div class="alert alert-secondary mb-0">
-                This equipment has been retired. Its status cannot be changed.
+                {% if asset.status == 'DISPOSED' %}This equipment has been disposed.{% else %}This equipment has been retired.{% endif %} Its status cannot be changed.
             </div>
 
         {% elif asset.status == 'ASSIGNED' %}

@@ -41,6 +41,10 @@ def dashboard_view(request):
         status='LOST'
     ).count()
 
+    disposed_assets = Asset.objects.filter(
+        status='DISPOSED'
+    ).count()
+
     # -----------------------------
     # WARRANTY SUMMARY
     # -----------------------------
@@ -48,7 +52,7 @@ def dashboard_view(request):
     active_warranty_assets = Asset.objects.filter(
         warranty_end_date__gte=today
     ).exclude(
-        status__in=['RETIRED', 'LOST']
+        status__in=['RETIRED', 'DISPOSED', 'LOST']
     )
 
     expiring_warranty = active_warranty_assets.filter(
@@ -66,7 +70,7 @@ def dashboard_view(request):
     expired_warranty = Asset.objects.filter(
         warranty_end_date__lt=today
     ).exclude(
-        status__in=['RETIRED', 'LOST']
+        status__in=['RETIRED', 'DISPOSED', 'LOST']
     ).count()
 
     # -----------------------------
@@ -123,6 +127,7 @@ def dashboard_view(request):
         'maintenance_assets': maintenance_assets,
         'retired_assets': retired_assets,
         'lost_assets': lost_assets,
+        'disposed_assets': disposed_assets,
 
         'expiring_warranty': expiring_warranty,
         'expiring_warranty_assets': expiring_warranty_assets,

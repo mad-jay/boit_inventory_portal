@@ -28,6 +28,7 @@ class Asset(models.Model):
         ('ASSIGNED', 'Assigned'),
         ('MAINTENANCE', 'Maintenance'),
         ('RETIRED', 'Retired'),
+        ('DISPOSED', 'Disposed'),
         ('LOST', 'Lost'),
     ]
 

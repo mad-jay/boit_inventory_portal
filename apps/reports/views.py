@@ -40,7 +40,7 @@ def get_report_data():
 
     active_warranties = assets.filter(
         warranty_end_date__gte=today
-    ).exclude(status__in=['RETIRED', 'LOST'])
+    ).exclude(status__in=['RETIRED', 'DISPOSED', 'LOST'])
 
     expiring_warranties = active_warranties.filter(
         warranty_end_date__lte=warranty_limit
@@ -48,7 +48,7 @@ def get_report_data():
 
     expired_warranties = assets.filter(
         warranty_end_date__lt=today
-    ).exclude(status__in=['RETIRED', 'LOST'])
+    ).exclude(status__in=['RETIRED', 'DISPOSED', 'LOST'])
 
     category_summary = Category.objects.all().order_by(
         'category_name'

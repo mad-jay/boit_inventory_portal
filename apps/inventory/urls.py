@@ -35,6 +35,12 @@ urlpatterns = [
     ),
 
     path(
+        '<int:pk>/dispose/',
+        views.asset_dispose,
+        name='asset_dispose'
+    ),
+
+    path(
         '<int:pk>/change-status/',
         views.asset_change_status,
         name='asset_change_status'
