@@ -10,7 +10,24 @@
 {% endblock %}
 
 {% block content %}
+<style>
+    .asset-dropdown > summary { list-style: none; }
+    .asset-dropdown > summary::-webkit-details-marker { display: none; }
+    .asset-menu { min-width: 340px; max-height: 300px; overflow-y: auto; }
 
+    /* wide screens: the list floats over the table */
+    @media (min-width: 992px) {
+        .clearance-wrap { overflow: visible; }
+        .asset-dropdown { position: relative; }
+        .asset-menu { position: absolute; top: 100%; right: 0; z-index: 1000; }
+    }
+
+    .asset-dropdown[open] > summary {
+    color: var(--bs-btn-hover-color, #fff);
+    background-color: var(--bs-btn-hover-bg, #0d6efd);
+    border-color: var(--bs-btn-hover-border-color, #0d6efd);
+}
+</style>
 <!-- PAGE HEADER -->
 <div class="d-flex justify-content-between align-items-center mb-4">
 
@@ -21,11 +38,11 @@
         </p>
     </div>
 
-    <div class="btn-group" role="group" aria-label="Export report">
-        <!-- <a href="{% url 'export_reports' %}" class="btn btn-success">
+    <div class="" role="group" aria-label="Export report">
+        <a href="{% url 'export_reports' %}" class="btn btn-success">
             <i class="bi bi-file-earmark-excel"></i>
             Download Excel
-        </a> -->
+        </a>
         <a href="{% url 'export_reports_pdf' %}" class="btn btn-danger">
             <i class="bi bi-file-earmark-pdf"></i>
             Download PDF
@@ -133,8 +150,8 @@
 
 </div>
 
-<!-- EMPLOYEE EQUIPMENT -->
-<h6 class="fw-bold mb-3">Employee Equipment Report</h6>
+<!-- EMPLOYEE -->
+<h6 class="fw-bold mb-3">Employee Report</h6>
 
 <div class="content-card mb-4">
 
@@ -197,6 +214,160 @@
         </table>
     </div>
 
+</div>
+
+<!-- RESIGNED EMPLOYEE CLEARANCE -->
+<!-- <div class="content-card mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Resigned Employee Asset Clearance</h6>
+        <span class="badge bg-secondary">{{ resigned_employee_rows|length }} employees</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Employee ID</th>
+                    <th>Employee Name</th>
+                    <th>Department</th>
+                    <th>Deactivation Date</th>
+                    <th>Clearance Status</th>
+                    <th>Assigned Assets</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in resigned_employee_rows %}
+                    <tr>
+                        <td class="fw-semibold">{{ row.employee.employee_id }}</td>
+                        <td>{{ row.employee.employee_name }}</td>
+                        <td>{{ row.employee.department|default:"-" }}</td>
+                        <td>{{ row.employee.deactivation_date|date:"d M Y" }}</td>
+                        <td>
+                            {% if row.clearance_status == 'Cleared' %}
+                                <span class="badge bg-success">Cleared</span>
+                            {% elif row.clearance_status == 'Pending return' %}
+                                <span class="badge bg-danger">Pending return</span>
+                            {% else %}
+                                <span class="badge bg-secondary">No assets assigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.assignments %}
+                                <details>
+                                    <summary class="btn btn-sm btn-outline-primary">View {{ row.assignments|length }} asset{{ row.assignments|length|pluralize }}</summary>
+                                    <div class="mt-2">
+                                        <ul class="list-group list-group-flush">
+                                            {% for assignment in row.assignments %}
+                                                <li class="list-group-item px-0 py-2">
+                                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                                        <div>
+                                                            <span class="fw-semibold">{{ assignment.asset.asset_tag }}</span>
+                                                            <span class="text-muted ms-1">{{ assignment.asset.asset_name|default:assignment.asset.brand }} {{ assignment.asset.model }}</span>
+                                                            <small class="d-block text-muted">Assigned {{ assignment.assigned_date|date:"d M Y" }}</small>
+                                                        </div>
+                                                        {% if assignment.returned_date %}
+                                                            <span class="badge bg-success">Returned {{ assignment.returned_date|date:"d M Y" }}</span>
+                                                        {% else %}
+                                                            <span class="badge bg-warning text-dark">Not returned</span>
+                                                        {% endif %}
+                                                    </div>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </details>
+                            {% else %}
+                                <span class="text-muted">No assets</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            No employees have a deactivation date recorded.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div> -->
+
+<!-- RESIGNED EMPLOYEE CLEARANCE -->
+<div class="content-card mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Resigned Employee Asset Clearance</h6>
+        <span class="badge bg-secondary">{{ resigned_employee_rows|length }} employees</span>
+    </div>
+
+    <div class="table-responsive clearance-wrap">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Employee ID</th>
+                    <th>Employee Name</th>
+                    <th>Department</th>
+                    <th>Deactivation Date</th>
+                    <th>Clearance Status</th>
+                    <th>Assigned Assets</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in resigned_employee_rows %}
+                    <tr>
+                        <td class="fw-semibold">{{ row.employee.employee_id }}</td>
+                        <td>{{ row.employee.employee_name }}</td>
+                        <td>{{ row.employee.department|default:"-" }}</td>
+                        <td>{{ row.employee.deactivation_date|date:"d M Y" }}</td>
+                        <td>
+                            {% if row.clearance_status == 'Cleared' %}
+                                <span class="badge bg-success">Cleared</span>
+                            {% elif row.clearance_status == 'Pending return' %}
+                                <span class="badge bg-danger">Pending return</span>
+                            {% else %}
+                                <span class="badge bg-secondary">No assets assigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.assignments %}
+                                <details class="asset-dropdown" name="asset-dropdown">
+                                    <summary class="btn btn-sm btn-outline-primary">View {{ row.assignments|length }} asset{{ row.assignments|length|pluralize }}</summary>
+                                    <div class="asset-menu bg-white border rounded shadow px-3 py-1 mt-1">
+                                        <ul class="list-group list-group-flush">
+                                            {% for assignment in row.assignments %}
+                                                <li class="list-group-item px-0 py-2">
+                                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                                        <div>
+                                                            <span class="fw-semibold">{{ assignment.asset.asset_tag }}</span>
+                                                            <span class="text-muted ms-1">{{ assignment.asset.asset_name|default:assignment.asset.brand }} {{ assignment.asset.model }}</span>
+                                                            <small class="d-block text-muted">Assigned {{ assignment.assigned_date|date:"d M Y" }}</small>
+                                                        </div>
+                                                        {% if assignment.returned_date %}
+                                                            <span class="badge bg-success">Returned {{ assignment.returned_date|date:"d M Y" }}</span>
+                                                        {% else %}
+                                                            <span class="badge bg-warning text-dark">Not returned</span>
+                                                        {% endif %}
+                                                    </div>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </details>
+                            {% else %}
+                                <span class="text-muted">No assets</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            No employees have a deactivation date recorded.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <!-- WARRANTY SUMMARY -->

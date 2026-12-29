@@ -6,6 +6,7 @@ from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.utils import timezone
+from django.db.models import Prefetch
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
@@ -71,6 +72,34 @@ def get_report_data():
             'assignments': assignments,
         })
 
+    resigned_employees = Employee.objects.filter(
+        is_active=True,
+        deactivation_date__gte=today,
+    ).prefetch_related(
+        Prefetch(
+            'assignments',
+            queryset=Assignment.objects.select_related('asset').order_by(
+                'assigned_date', 'asset__asset_tag'
+            ),
+            to_attr='report_assignments',
+        )
+    ).order_by('employee_name')
+
+    resigned_employee_rows = []
+    for employee in resigned_employees:
+        assignments = employee.report_assignments
+        outstanding_count = sum(
+            assignment.returned_date is None for assignment in assignments
+        )
+        resigned_employee_rows.append({
+            'employee': employee,
+            'assignments': assignments,
+            'clearance_status': (
+                'Pending return' if outstanding_count else
+                'Cleared' if assignments else 'No assets assigned'
+            ),
+        })
+
     return {
         'today': today,
         'assets': assets,
@@ -82,6 +111,7 @@ def get_report_data():
         'category_summary': category_summary,
         'status_summary': status_summary,
         'employee_rows': employee_rows,
+        'resigned_employee_rows': resigned_employee_rows,
     }
 
 
@@ -101,6 +131,7 @@ def report_dashboard(request):
         ],
         'status_summary': data['status_summary'],
         'employee_rows': data['employee_rows'],
+        'resigned_employee_rows': data['resigned_employee_rows'],
         'department_summary': [
             {
                 'department': dept,
@@ -492,7 +523,7 @@ def generate_pdf_report(data, today):
     pg = table(pg, ['Department', 'Total Assets'], dept_rows,
                [CONTENT_W * 0.7, CONTENT_W * 0.3])
 
-    pg = section(pg, 'Employee Equipment Report')
+    pg = section(pg, 'Employee Report')
     text(pg, f'Currently Assigned Equipment: {data["active_assignments"].count()}',
          MARGIN, pg['y'], size=9, bold=True)
     pg['y'] -= LH * 1.5
@@ -512,6 +543,53 @@ def generate_pdf_report(data, today):
                emp_rows,
                [CONTENT_W * 0.12, CONTENT_W * 0.16, CONTENT_W * 0.12,
                 CONTENT_W * 0.14, CONTENT_W * 0.26, CONTENT_W * 0.20])
+
+    pg = section(pg, 'Resigned Employee Asset Clearance')
+    clearance_rows = []
+    for row in data['resigned_employee_rows']:
+        employee = row['employee']
+        if not row['assignments']:
+            clearance_rows.append([
+                employee.employee_id,
+                employee.employee_name,
+                employee.department or '-',
+                employee.deactivation_date.strftime('%d %b %Y'),
+                '-',
+                'No assets assigned',
+                '-',
+                row['clearance_status'],
+            ])
+            continue
+
+        for assignment in row['assignments']:
+            asset = assignment.asset
+            asset_name = asset.asset_name or f'{asset.brand} {asset.model}'.strip()
+            clearance_rows.append([
+                employee.employee_id,
+                employee.employee_name,
+                employee.department or '-',
+                employee.deactivation_date.strftime('%d %b %Y'),
+                asset.asset_tag,
+                asset_name,
+                assignment.assigned_date.strftime('%d %b %Y') if assignment.assigned_date else '-',
+                (
+                    f'Returned {assignment.returned_date:%d %b %Y}'
+                    if assignment.returned_date else 'Not returned'
+                ) + f' / {row["clearance_status"]}',
+            ])
+
+    if not clearance_rows:
+        clearance_rows.append(['-', 'No employees awaiting deactivation', '-', '-', '-', '-', '-', '-'])
+
+    pg = table(
+        pg,
+        ['Employee ID', 'Employee Name', 'Department', 'Deactivation Date',
+         'Asset Tag', 'Asset', 'Assigned Date', 'Return / Clearance'],
+        clearance_rows,
+        [CONTENT_W * 0.11, CONTENT_W * 0.15, CONTENT_W * 0.11,
+         CONTENT_W * 0.13, CONTENT_W * 0.11, CONTENT_W * 0.16,
+         CONTENT_W * 0.11, CONTENT_W * 0.12],
+    )
 
     pg = section(pg, 'Warranty Report')
     text(pg, f'Active Warranties: {data["active_warranties"].count()}', MARGIN, pg['y'], size=9)
