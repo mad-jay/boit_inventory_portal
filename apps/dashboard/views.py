@@ -94,7 +94,8 @@ def dashboard_view(request):
     )[:5]
 
     outstanding_asset_returns = Assignment.objects.filter(
-        returned_date__isnull=True
+        returned_date__isnull=True,
+        employee__deactivation_date__gte=today
     ).select_related(
         'asset',
         'employee'
